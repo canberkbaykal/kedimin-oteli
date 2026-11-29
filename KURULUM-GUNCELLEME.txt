@@ -1,0 +1,17 @@
+KEDİMİN OTELİ - DÜZENLEME VE SİLME GÜNCELLEMESİ
+
+Bu pakette index.html güncellenmiştir.
+Yeni özellikler:
+- Kayıtlı pansiyon kabulünü düzenleme
+- Yalnızca seçilen konaklama kaydını silme
+- Konaklama silindiğinde kedi ve sahip kayıtlarını koruma
+
+GitHub güncelleme:
+1. GitHub'da kedimin-oteli deposunu açın.
+2. index.html dosyasına tıklayın.
+3. Sağ üstte kalem (Edit) simgesinden dosyayı değiştirmek yerine ana depo sayfasında Add file > Upload files seçeneğini kullanın.
+4. Bu paketteki yeni index.html dosyasını yükleyin.
+5. GitHub mevcut dosyanın üzerine yazma/commit işlemini isteyecektir; Commit changes ile onaylayın.
+6. Vercel GitHub bağlantısı sayesinde yeni sürüm otomatik yayınlanır.
+
+Not: vercel.json değişmediği için yeniden yüklenmesi gerekmez. Supabase veritabanı şeması değişmez; SQL çalıştırmaya gerek yoktur.
