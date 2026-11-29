@@ -1,0 +1,22 @@
+KEDİMİN OTELİ - SUPABASE BAĞLANTILI İLK SÜRÜM
+
+BU SÜRÜMDE:
+- Supabase e-posta/şifre girişi
+- Ortak bulut veritabanına sahip, kedi ve konaklama kaydı
+- Kayıtları listeleme ve arama
+- Kabul formunu yazdırma / PDF kaydetme
+- CSV/Excel uyumlu dışa aktarma
+- Konaklama, kedi ve sahip kaydını silme
+
+YAYINA ALMA (Vercel):
+1. ZIP'i bilgisayarına çıkar.
+2. https://vercel.com adresinde hesap aç / giriş yap.
+3. Add New > Project ile bu klasörü GitHub üzerinden içe aktar veya Vercel'in dosya/CLI akışını kullan.
+4. Framework Preset: Other; Build Command ve Output Directory boş bırakılabilir.
+5. Deploy.
+
+ÖNEMLİ:
+- Supabase URL ve publishable (public) anahtar uygulamada kullanılır; service_role veya veritabanı parolası asla eklenmez.
+- İlk testte gerçek müşteri verisi kullanma. İki hesapla giriş yapıp deneme kaydı oluştur, diğer hesapta göründüğünü doğrula.
+- Bu ilk bulut sürümü mevcut şemaya göre kayıt ekleme/listeleme/silme yapar. Düzenleme, doluluk/çıkış uyarıları, tam rapor ekranı, otomatik yedek ve gelişmiş kullanıcı yönetimi sonraki geliştirme adımlarıdır.
+- Veritabanında staff_profiles tablosundaki her iki hesap da kayıtlı olmalı. full_name alanı zorunludur; mevcut profillerde dolu olmalıdır.
