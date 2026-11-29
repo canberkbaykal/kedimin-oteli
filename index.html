@@ -37,7 +37,7 @@ footer{text-align:center;color:#8b7b6c;font-size:12px;margin:18px}
 <div class="no-print hidden" id="appArea">
 <div class="notice no-print" id="status">Bulut bağlantısı hazırlanıyor…</div>
 <div class="notice no-print hidden" id="checkoutAlerts" role="status" aria-live="polite"></div>
-<div class="tabs no-print"><button class="tab active" id="newTab" onclick="showView('new')">＋ Yeni kayıt</button><button class="tab" id="listTab" onclick="showView('list')">Kayıtlı kediler</button></div>
+<div class="tabs no-print"><button class="tab active" id="newTab" onclick="showView('new')">＋ Yeni kayıt</button><button class="tab" id="listTab" onclick="showView('list')">Kayıtlı kediler</button><button class="tab" id="reportsTab" onclick="showView('reports')">Excel raporları</button></div>
 <section class="panel no-print" id="newView">
 <h2>Yeni pansiyon kabul kaydı</h2>
 <form id="catForm">
@@ -72,13 +72,15 @@ footer{text-align:center;color:#8b7b6c;font-size:12px;margin:18px}
 <div class="actions"><button class="primary" id="saveBtn" type="submit">Kaydı oluştur</button><button class="secondary" type="button" onclick="resetForm()">Formu temizle</button><button class="secondary hidden" id="cancelEditBtn" type="button" onclick="cancelEdit()">Düzenlemeyi iptal et</button></div>
 </form>
 </section>
-<section class="panel no-print hidden" id="listView"><h2>Kayıtlı kediler</h2><div class="tabs"><button id="activeStays" class="tab active" onclick="setStayView(false)">Aktif konaklamalar</button><button id="pastStays" class="tab" onclick="setStayView(true)">Geçmiş konaklamalar</button></div><div class="searchrow"><input id="search" placeholder="Kedi veya sahip adına göre ara..." oninput="renderRecords()"><button class="secondary" onclick="exportCSV()">Excel/CSV indir</button></div><div id="records"></div></section>
+<section class="panel no-print hidden" id="listView"><h2>Kayıtlı kediler</h2><div class="tabs"><button id="activeStays" class="tab active" onclick="setStayView(false)">Aktif konaklamalar</button><button id="pastStays" class="tab" onclick="setStayView(true)">Geçmiş konaklamalar</button></div><div class="searchrow"><input id="search" placeholder="Kedi veya sahip adına göre ara..." oninput="renderRecords()"><button class="secondary" onclick="showView('reports')">Excel raporları</button></div><div id="records"></div></section>
 
+<section class="panel no-print hidden" id="reportsView"><h2>Excel raporları</h2><p class="small">Raporlar güncel bulut kayıtlarından hazırlanır. Kişisel bilgileri güvenli saklayınız.</p><div class="grid"><div class="field"><button class="secondary" onclick="exportReport('active',this)">Aktif konaklamalar</button><button class="secondary" onclick="exportReport('past',this)">Geçmiş konaklamalar</button><button class="secondary" onclick="exportReport('all',this)">Tüm konaklamalar</button></div><div class="field"><button class="secondary" onclick="exportReport('owners',this)">Müşteri listesi</button><button class="secondary" onclick="exportReport('cats',this)">Kedi listesi</button></div></div><div class="section"><h2>Tarih aralığı (giriş tarihine göre)</h2><div class="grid"><div class="field"><label for="reportFrom">Başlangıç</label><input type="date" id="reportFrom"></div><div class="field"><label for="reportTo">Bitiş</label><input type="date" id="reportTo"></div></div><div class="actions"><button class="primary" onclick="exportReport('range',this)">Tarih aralığını indir</button></div></div><p id="reportStatus" role="status" class="small"></p></section>
 <div class="actions no-print"><button class="secondary" id="logoutBtn" type="button">Oturumu kapat</button></div></div>
 <footer class="no-print">Kedimin Oteli · Minik dostlarımız için sevgiyle...</footer>
 </main>
 <section id="printArea" class="hidden"></section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <script>
 const SUPABASE_URL='https://ypahrgcfokdmneheppih.supabase.co';
 const SUPABASE_KEY='sb_publishable__yRMSLMPjfawqWlmaf-_UQ_JbvagkK2';
@@ -90,7 +92,7 @@ let pastView=false;
 let reuseRecord=null;
 let editingRecordId=null;
 function status(t){$('status').textContent=t}
-function showView(v){$('newView').classList.toggle('hidden',v!=='new');$('listView').classList.toggle('hidden',v!=='list');$('newTab').classList.toggle('active',v==='new');$('listTab').classList.toggle('active',v==='list');if(v==='list')renderRecords()}
+function showView(v){$('newView').classList.toggle('hidden',v!=='new');$('listView').classList.toggle('hidden',v!=='list');$('newTab').classList.toggle('active',v==='new');$('listTab').classList.toggle('active',v==='list');$('reportsView').classList.toggle('hidden',v!=='reports');$('reportsTab').classList.toggle('active',v==='reports');if(v==='list')renderRecords()}
 function toggleChronic(){let v=document.querySelector('input[name="chronic"]:checked')?.value;$('chronicWrap').classList.toggle('hidden',v!=='Evet')}
 function calcCheckout(){if(!$('checkin').value||!$('duration').value){$('checkout').value='';return}let d=new Date($('checkin').value+'T12:00:00');d.setDate(d.getDate()+Number($('duration').value));$('checkout').value=d.toISOString().slice(0,10)}
 $('checkin').addEventListener('change',calcCheckout);$('duration').addEventListener('input',calcCheckout);
@@ -123,7 +125,12 @@ function repeatStay(id){const r=records.find(x=>x.id===id);if(!r)return;editReco
 function printRecord(id){let r=records.find(x=>x.id===id);if(r)showPrint(r)}
 async function deleteRecord(id){const r=records.find(x=>x.id===id);if(!r)return;if(!confirm('Yalnızca bu konaklama kaydı silinecek. Kedi ve sahip bilgileri geçmiş kayıtlar için korunacak. Devam edilsin mi?'))return;const {error}=await sb.from('stays').delete().eq('id',r.stay_id);if(error){alert('Konaklama silinemedi: '+error.message);return}await loadRecords();alert('Konaklama kaydı silindi. Kedi ve sahip bilgileri korundu.')}
 
-function exportCSV(){let a=records;if(!a.length){alert('Dışa aktarılacak kayıt yok.');return}let keys=['owner','phone','address','contact2','phone2','cat','breed','color','birth','sex','neutered','food','chronic','chronicDetail','meds','checkin','duration','checkout','actualCheckout','belongings','notes','status'];let csv=[keys.join(';'),...a.map(r=>keys.map(k=>'"'+String(r[k]||'').replace(/"/g,'""')+'"').join(';'))].join('\r\n');let b=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});let u=URL.createObjectURL(b),x=document.createElement('a');x.href=u;x.download='kedimin-oteli-kayitlari.csv';x.click();URL.revokeObjectURL(u)}
+const ownerCols=[['Adı soyadı','full_name'],['Telefon','phone'],['Adres','address'],['İkinci kişi','emergency_contact_name'],['İkinci kişi telefonu','emergency_contact_phone']];
+const catCols=[['Kedi adı','name'],['Irk','breed'],['Renk','color'],['Doğum tarihi','birth_date'],['Cinsiyet','sex'],['Kısır','neutered'],['Mama','food'],['Kronik hastalık','has_chronic_condition'],['Hastalık açıklaması','chronic_details'],['İlaçlar','medications']];
+const stayCols=[['Giriş tarihi','check_in'],['Planlanan süre (gün)','planned_days'],['Planlanan çıkış','planned_check_out'],['Gerçek çıkış','actual_check_out'],['Eşyalar','belongings'],['Notlar','notes'],['Durum','status']];
+async function reportRows(table,select,filter){let rows=[],offset=0;while(true){let q=sb.from(table).select(select).order('id').range(offset,offset+199);if(filter)q=filter(q);const {data,error}=await q;if(error)throw Error(error.message);if(!data||!data.length)break;rows.push(...data);offset+=data.length;}return rows}
+function reportCell(v){if(v==null)return '';if(typeof v==='boolean')return v?'Evet':'Hayır';if(typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v))return v.split('-').reverse().join('.');return v}
+async function exportReport(kind,btn){const out=$('reportStatus');if(!window.XLSX){out.textContent='Excel bileşeni yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.';return}let from=$('reportFrom').value,to=$('reportTo').value;if(kind==='range'&&(!from||!to||from>to)){out.textContent='Geçerli bir başlangıç ve bitiş tarihi seçiniz.';return}btn.disabled=true;out.textContent='Rapor hazırlanıyor…';try{let cols,rows,labels={active:'Aktif konaklamalar',past:'Geçmiş konaklamalar',all:'Tüm konaklamalar',range:'Tarih aralığı',owners:'Müşteriler',cats:'Kediler'};let label=labels[kind];if(kind==='owners'){cols=ownerCols;rows=await reportRows('owners','*');}else if(kind==='cats'){cols=[...ownerCols,...catCols];rows=(await reportRows('cats','*, owners(*)')).map(c=>({...c.owners,...c}));}else{cols=[...ownerCols,...catCols,...stayCols];let filter=q=>kind==='active'?q.eq('status','Konaklıyor'):kind==='past'?q.neq('status','Konaklıyor'):kind==='range'?q.gte('check_in',from).lte('check_in',to):q;rows=(await reportRows('stays','*, cats(*, owners(*))',filter)).map(t=>({...t.cats?.owners,...t.cats,...t}));}let matrix=[cols.map(c=>c[0]),...rows.map(r=>cols.map(c=>reportCell(r[c[1]])))];let ws=XLSX.utils.aoa_to_sheet(matrix);ws['!cols']=cols.map((c,i)=>({wch:Math.min(55,Math.max(14,c[0].length+3,...matrix.slice(1,201).map(r=>String(r[i]).length+2)))}));ws['!autofilter']={ref:ws['!ref']};let wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,label);XLSX.writeFile(wb,'Kedimin-Oteli-'+kind+'-'+localDate()+'.xlsx');out.textContent=rows.length+' kayıt içeren rapor hazırlandı.';}catch(e){out.textContent='Rapor oluşturulamadı: '+e.message;}finally{btn.disabled=false;}}
 $('search').addEventListener('input',renderRecords);
 refreshAuth();
 </script>
