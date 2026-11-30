@@ -82,7 +82,10 @@ module.exports = async function handler(req, res) {
         event: run.event
       }));
 
-      return res.status(200).json({ runs });
+      return res.status(200).json({
+  runs,
+  token_expires_at: process.env.GITHUB_BACKUP_TOKEN_EXPIRES_AT || null
+});
     }
 
     const check = await fetch(
